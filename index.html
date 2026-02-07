@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>For Miss Fire 🔥</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;700&family=Caveat:wght@700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background: #fff5f7;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+
+        .cursive { font-family: 'Caveat', cursive; }
+
+        .bento-card {
+            background: white;
+            border-radius: 32px;
+            box-shadow: 0 20px 50px rgba(255, 182, 193, 0.4);
+            width: 90%;
+            max-width: 400px;
+            padding: 30px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            z-index: 10;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            max-height: 85vh; 
+        }
+
+        #mascot {
+            transition: all 0.3s ease;
+        }
+
+        #yes-btn {
+            background: #ff477e;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            max-width: 100%;
+            word-wrap: break-word;
+            white-space: normal;
+            line-height: 1.2;
+            z-index: 20;
+        }
+
+        #no-btn {
+            background: #f1f5f9;
+            color: #64748b;
+            transition: all 0.2s ease;
+            z-index: 20;
+        }
+
+        /* Floating Hearts */
+        .heart-float {
+            position: absolute;
+            color: #ffb6c1;
+            pointer-events: none;
+            z-index: 1;
+            animation: floatUp 4s linear infinite;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(110vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(-10vh) rotate(360deg); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="hearts-container"></div>
+
+    <div id="main-content" class="bento-card">
+        <div class="mb-4 shrink-0 h-32 flex items-center justify-center">
+            <img id="mascot" src="https://media.tenor.com/zW-3F1tD_yQAAAAi/mochi-peach.gif" 
+                 class="w-32 h-32 drop-shadow-lg object-contain">
+        </div>
+        
+        <h2 class="text-pink-400 font-bold tracking-widest text-xs uppercase mb-1">To: My Favorite Person</h2>
+        <h1 class="cursive text-5xl text-gray-800 mb-2">Miss Fire 🔥</h1>
+        
+        <div class="min-h-[60px] flex items-center justify-center mb-4">
+            <p id="question-text" class="text-gray-600 text-xl font-bold px-2 leading-tight">
+                Will you be my Valentine? 💘
+            </p>
+        </div>
+
+        <div id="btn-container" class="flex flex-col gap-3 w-full">
+            <button id="yes-btn" onclick="handleYes()" style="font-size: 1.25rem; padding: 1rem;" class="w-full rounded-2xl text-white font-bold shadow-lg">
+                YES! 💖
+            </button>
+            <button id="no-btn" onclick="handleNo()" class="w-full py-4 rounded-2xl text-lg font-bold">
+                No 💔
+            </button>
+        </div>
+
+        <div class="mt-6 border-t border-gray-100 pt-4">
+            <p class="text-xs text-gray-400 font-bold tracking-wider uppercase">From</p>
+            <p class="cursive text-2xl text-pink-500">Sushikshit Vidyarthi ✒️</p>
+        </div>
+    </div>
+
+    <div id="reject-screen" class="hidden fixed inset-0 bg-slate-50 flex flex-col items-center justify-center p-8 text-center z-[100]">
+        <img src="https://media.tenor.com/VPba8eJ0aQwAAAAi/mochi-cat-sad.gif" class="w-48 mb-6 grayscale">
+        <h1 class="text-4xl font-bold text-gray-400 mb-4">You broke my heart...</h1>
+        <p class="text-xl text-gray-500 italic">"Sushikshit Vidyarthi is now sad..." 🥀</p>
+        <button onclick="location.reload()" class="mt-8 text-pink-500 font-bold underline">Give me another chance?</button>
+    </div>
+
+    <div id="success-screen" class="hidden fixed inset-0 bg-white flex flex-col items-center justify-center p-8 text-center z-[100]">
+        <img src="https://media.tenor.com/U0phkoo4hYsAAAAi/mochi-cat-kiss.gif" class="w-64 mb-6">
+        <h1 class="cursive text-7xl text-pink-500 mb-4">Yayayay! 🎉</h1>
+        <p class="text-gray-700 text-xl font-bold">I knew you'd say yes! <br> Love from Sushikshit Vidyarthi ❤️</p>
+    </div>
+
+    <script>
+        const noBtn = document.getElementById('no-btn');
+        const yesBtn = document.getElementById('yes-btn');
+        const questionText = document.getElementById('question-text');
+        const mascot = document.getElementById('mascot');
+        const mainCard = document.getElementById('main-content');
+        
+        let noClickCount = 0;
+        const maxNoClicks = 15; // Thoda jaldi emotional damage dikhate hain
+
+        // Initial Font Size tracking variable
+        let currentFontSize = 20; 
+        let currentPadding = 16;  
+
+        // Array of Objects: Text + GIF URL
+        const prompts = [
+            { text: "Are you sure? 🥺", gif: "https://media.tenor.com/8Nf9yQy2QogAAAAi/mochi-cat-mochi.gif" }, // Shocked
+            { text: "Think about it again! 🌹", gif: "https://media.tenor.com/VPba8eJ0aQwAAAAi/mochi-cat-sad.gif" }, // Sad
+            { text: "Don't be so cold... ❄️", gif: "https://media.tenor.com/wM5t_4x1-9AAAAAi/mochi-cat-cry.gif" }, // Crying
+            { text: "Look at this cute face! 🥺", gif: "https://media.tenor.com/f25n9r4W4G4AAAAi/mochi-cat.gif" }, // Cute/Begging
+            { text: "My heart is breaking... 💔", gif: "https://media.tenor.com/J3t5M6tD_yQAAAAi/mochi-cat-heart-break.gif" }, // Heartbreak
+            { text: "I'm crying... for real 😭", gif: "https://media.tenor.com/6jM_3XzC9QAAAAAi/mochi-cat-crying-hard.gif" }, // Crying Hard
+            { text: "Sushikshit Vidyarthi will be sad! 🥀", gif: "https://media.tenor.com/VPba8eJ0aQwAAAAi/mochi-cat-sad.gif" }, // Sad again
+            { text: "Don't do this to me... 😖", gif: "https://media.tenor.com/wM5t_4x1-9AAAAAi/mochi-cat-cry.gif" },
+            { text: "Fine, I'll just fade away... 👻", gif: "https://media.tenor.com/1-ZgWfD_yQAAAAAi/mochi-cat-ghost.gif" }, // Ghost
+            { text: "Just kidding! Say YES! ❤️", gif: "https://media.tenor.com/zW-3F1tD_yQAAAAi/mochi-peach.gif" } // Back to happy
+        ];
+
+        function handleNo() {
+            noClickCount++;
+
+            if (noClickCount >= maxNoClicks) {
+                mainCard.classList.add('hidden');
+                document.getElementById('reject-screen').classList.remove('hidden');
+                return;
+            }
+
+            // Update Text & GIF based on count
+            // Use modulo so it loops if clicks go beyond array length
+            const index = (noClickCount - 1) % prompts.length;
+            questionText.innerText = prompts[index].text;
+            mascot.src = prompts[index].gif;
+
+            // YES Button Growth Logic
+            const MAX_FONT_SIZE = 50; 
+            if (currentFontSize < MAX_FONT_SIZE) {
+                currentFontSize += 3; // Thoda jaldi bada karo
+                yesBtn.style.fontSize = currentFontSize + 'px';
+                if (currentPadding < 40) {
+                    currentPadding += 1;
+                    yesBtn.style.padding = currentPadding + 'px';
+                }
+            } else {
+                yesBtn.style.transform = "scale(1.05)";
+                setTimeout(() => yesBtn.style.transform = "scale(1)", 100);
+            }
+            
+            // NO Button Movement Logic (Smart Positioning)
+            // Ab thoda jaldi bhagna shuru karega (after 2 clicks)
+            if (noClickCount < 2) {
+                const noBtnStyle = window.getComputedStyle(noBtn);
+                let currentNoSize = parseFloat(noBtnStyle.fontSize);
+                if (currentNoSize > 12) {
+                    noBtn.style.fontSize = (currentNoSize - 1) + 'px';
+                }
+            } else {
+                moveNoButtonSafe();
+            }
+        }
+
+        function moveNoButtonSafe() {
+            const cardRect = mainCard.getBoundingClientRect();
+            const btnWidth = noBtn.offsetWidth;
+            const btnHeight = noBtn.offsetHeight;
+            let newX, newY;
+            let safe = false;
+            let attempts = 0;
+
+            while (!safe && attempts < 50) {
+                newX = Math.random() * (window.innerWidth - btnWidth);
+                newY = Math.random() * (window.innerHeight - btnHeight);
+                const overlapX = (newX + btnWidth) > (cardRect.left - 20) && newX < (cardRect.right + 20);
+                const overlapY = (newY + btnHeight) > (cardRect.top - 20) && newY < (cardRect.bottom + 20);
+
+                if (overlapX && overlapY) {
+                    safe = false; 
+                } else {
+                    safe = true; 
+                }
+                attempts++;
+            }
+
+            if (!safe) {
+                newX = window.innerWidth / 2 - btnWidth / 2;
+                newY = window.innerHeight - btnHeight - 20;
+            }
+
+            noBtn.style.position = 'fixed';
+            noBtn.style.left = newX + 'px';
+            noBtn.style.top = newY + 'px';
+            noBtn.style.zIndex = '100'; 
+        }
+
+        function handleYes() {
+            mainCard.classList.add('hidden');
+            document.getElementById('success-screen').classList.remove('hidden');
+            
+            const duration = 5 * 1000;
+            const animationEnd = Date.now() + duration;
+            const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 0 };
+
+            function randomInRange(min, max) {
+                return Math.random() * (max - min) + min;
+            }
+
+            const interval = setInterval(function() {
+                const timeLeft = animationEnd - Date.now();
+                if (timeLeft <= 0) return clearInterval(interval);
+                const particleCount = 50 * (timeLeft / duration);
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } }));
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } }));
+            }, 250);
+        }
+
+        function createHeart() {
+            const heart = document.createElement('div');
+            heart.innerHTML = '❤️';
+            heart.className = 'heart-float';
+            heart.style.left = Math.random() * 100 + 'vw';
+            heart.style.fontSize = (Math.random() * 20 + 15) + 'px';
+            heart.style.animationDuration = (Math.random() * 2 + 3) + 's';
+            document.getElementById('hearts-container').appendChild(heart);
+            setTimeout(() => heart.remove(), 4000);
+        }
+        setInterval(createHeart, 400);
+    </script>
+</body>
+</html>
